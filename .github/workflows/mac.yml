@@ -3,6 +3,9 @@ on:
   push:
     branches: ["**"]
   workflow_dispatch:
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -22,11 +25,3 @@ jobs:
       - run: bash mac/check/run.sh /tmp/check
         env:
           CHECK_MODEL: qwen3.5:0.8b # the test Macs are slow
-      - uses: actions/upload-artifact@v5
-        if: always()
-        with:
-          name: check-${{ matrix.os }}
-          path: |
-            /tmp/check/*.png
-            /tmp/check/log.txt
-            /tmp/check/home/*.txt

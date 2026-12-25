@@ -23,7 +23,7 @@ Desk Goblin is a free, open source app that sets up a private AI on your Mac in 
 - **Needs:** macOS 14 or newer and at least 12 GB of free space.
 - **Privacy:** chats, files and the AI stay on the computer. Setup, web search, web pages, weather and currency rates use the internet.
 - **Models:** open models such as Qwen and Gemma, run by Ollama. Desk Goblin did not make the models.
-- **Status:** early version, new in December 2026. It opens on the first Mac it was tried on, but needs wider testing.
+- **Status:** early version, new in December 2026. Tested on macOS 15 with small models. Bigger ones need wider testing.
 - **First open:** the app is not registered with Apple, so macOS asks you to allow it in System Settings > Privacy & Security.
 - **Please don't claim** a speed, a user count, or that it beats ChatGPT. None of those have been measured.
 

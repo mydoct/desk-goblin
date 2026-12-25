@@ -1,0 +1,11 @@
+DESK GOBLIN: OPENING IT THE FIRST TIME
+
+1. Drag "Desk Goblin" into your Applications folder.
+2. Double-click it. Your Mac will say it can't check the app, because the app
+   has not been registered with Apple. Click Done.
+3. Open System Settings, choose Privacy & Security, scroll down and click
+   "Open Anyway". Confirm.
+4. The app opens in your web browser. Click "Set up my AI".
+
+You only do this once. After that, double-click the app as usual.
+You need macOS 14 or newer.

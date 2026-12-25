@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Desk Goblin</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="setup" class="setup" hidden>
+  <div class="vista"></div>
+  <h1 id="setupTitle">Your own AI, on this computer</h1>
+  <p id="setupLead" class="lead">Private, free to use, and it keeps working without internet once it is set up.</p>
+  <section class="card" id="scanCard">
+    <h2>This computer</h2>
+    <dl id="specs"></dl>
+    <div id="here" class="choice" hidden></div>
+    <div id="choice" class="choice"></div>
+    <button type="button" class="rescan">Scan again</button>
+  </section>
+  <section id="progress" hidden aria-live="polite">
+    <ol class="steps">
+      <li data-step="engine">Get the AI engine</li>
+      <li data-step="model">Download your model</li>
+      <li data-step="test">Test it on this computer</li>
+    </ol>
+    <div class="bar"><i id="barFill"></i></div>
+    <p id="progressText" class="muted"></p>
+  </section>
+  <p id="setupError" class="error" role="alert" hidden></p>
+  <button id="go" class="primary big">Set up my AI</button>
+  <details id="others" class="others" hidden><summary>Choose a different model</summary><div id="otherList"></div></details>
+  <button id="pause" class="quiet" hidden>Pause</button>
+  <button id="setupRestart" class="quiet restart" hidden>Start over</button>
+</main>
+
+<div id="app" class="app" hidden>
+  <aside id="side">
+    <strong><img src="icon.svg" width="36" height="36" alt="">Desk Goblin</strong>
+    <button id="newChat" class="primary">＋ &nbsp; New chat</button>
+    <nav>
+      <button data-view="chat" class="on">Chat</button>
+      <button data-view="life">Notes and to-dos</button>
+      <button data-view="settings">Settings</button>
+    </nav>
+    <h2>Recent chats</h2>
+    <div id="chats"></div>
+    <p class="muted small" id="modelLine"></p>
+  </aside>
+
+  <button id="menu" class="menu" aria-label="Show menu">☰</button>
+  <section id="view-chat" class="view chat">
+    <div id="log" aria-live="off">
+      <div id="home">
+        <div class="vista"></div>
+        <h1>What can I help with?</h1>
+        <div id="starters"></div>
+      </div>
+      <div id="messages"></div>
+    </div>
+    <form id="composer">
+      <div id="starterBar" hidden><span></span><button type="button" aria-label="Clear task">×</button></div>
+      <div id="attached"></div>
+      <textarea id="input" rows="1" placeholder="Ask anything, or drop in a file" aria-label="Your message"></textarea>
+      <div class="row">
+        <button type="button" id="attach">Add file</button>
+        <label class="check"><input type="checkbox" id="think"> Think longer</label>
+        <span class="grow"></span>
+        <button id="send" class="primary">Send</button>
+      </div>
+      <input type="file" id="file" multiple hidden>
+    </form>
+    <p class="muted small center">Runs on this computer. AI can be wrong, so check anything important.</p>
+  </section>
+
+  <section id="view-life" class="view page" hidden>
+    <h1>Notes and to-dos</h1>
+    <div class="columns">
+      <section><h2>To-dos</h2><form data-add="todo"><input placeholder="Add a to-do" aria-label="New to-do"><button>Add</button></form><ul id="todos"></ul></section>
+      <section><h2>Reminders</h2><form data-add="reminder"><input placeholder="Remind me to…" aria-label="New reminder"><input type="datetime-local" aria-label="When" required><button>Add</button></form><ul id="reminders"></ul></section>
+      <section><h2>Notes</h2><form data-add="note"><input placeholder="Write a note" aria-label="New note"><button>Add</button></form><ul id="notes"></ul></section>
+      <section><h2>What your AI remembers about you</h2><form data-add="memory"><input placeholder="Such as: I am vegetarian" aria-label="New fact"><button>Add</button></form><ul id="memory"></ul></section>
+    </div>
+  </section>
+
+  <section id="view-settings" class="view page" hidden>
+    <h1>Settings</h1>
+    <h2>This computer</h2><dl id="specs2"></dl>
+    <button type="button" class="rescan">Scan again</button>
+    <p class="muted small">Checks your hardware, free space, AI tools and models again.</p>
+    <h2>AI model</h2>
+    <p class="muted">The best match was chosen for you. Bigger models give better answers but take more space and time.</p>
+    <div id="models"></div>
+    <h2>AI tools found on this computer</h2>
+    <div id="harnesses"></div>
+    <p class="muted small">Models from these apps appear in the list above. Using one takes no extra space when it is on the same disk, and never changes the other app's copy.</p>
+    <h2>Privacy</h2>
+    <p>Your chats, files, notes and the AI itself stay on this computer. Only web search, web pages, weather, currency rates and model downloads use the internet. The AI engine (Ollama) also looks up its public list of models now and then, which does not include anything you wrote. If a chat contains your files or notes, the app asks before sending any request from it.</p>
+    <p class="muted" id="saveFolder"></p>
+    <h2>Start over</h2>
+    <p class="muted">Goes back to the first screen, as if the app were new. You choose what to keep.</p>
+    <button class="restart">Start over</button>
+    <h2>Close or remove</h2>
+    <p class="muted">The app closes itself about 10 minutes after you close this window, unless a reminder is waiting.</p>
+    <button id="quit">Quit now</button>
+    <button id="remove" class="danger">Delete the AI engine and models</button>
+  </section>
+</div>
+<dialog id="ask"><h2></h2><pre></pre><div class="row"></div></dialog>
+<div id="toast" role="status"></div>
+<script src="markdown.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -47,6 +47,8 @@ type App struct {
 	cfg      Config
 	setup    Setup
 	cancel   context.CancelFunc
+	wake     context.CancelFunc // stops start
+	round    int                // goes up each time the person starts over
 	confirms map[string]chan string
 	lastSeen int // idle checks since the window last called in
 	busy     atomic.Int32
@@ -118,18 +120,24 @@ func (a *App) lookup(tag string) Model {
 }
 
 // start warms up an app that was set up earlier.
-func (a *App) start() {
+func (a *App) start(ctx context.Context) {
 	if a.cfg.Model == "" {
 		return
 	}
-	ctx := context.Background()
 	err := a.engine.ensure(ctx)
 	if err == nil && !a.engine.hasModel(ctx, a.cfg.Model) {
 		err = errors.New("the AI model is missing")
 	}
+	if ctx.Err() != nil {
+		return // the person started over meanwhile
+	}
 	if err != nil {
 		log.Print("start: ", err)
-		a.set(func(s *Setup) { s.Phase, s.Error = "error", "Your AI needs a quick repair: "+err.Error()+"." })
+		a.set(func(s *Setup) {
+			if s.Phase == "starting" {
+				s.Phase, s.Error = "error", "Your AI needs a quick repair: "+err.Error()+"."
+			}
+		})
 		return
 	}
 	a.mu.Lock()
@@ -405,26 +413,40 @@ func (a *App) halt() error {
 // startOver goes back to the first screen. Downloads, chats and notes stay
 // unless everything is true.
 func (a *App) startOver(everything bool) error {
+	log.Printf("starting over, everything: %v", everything)
+	if a.wake != nil {
+		a.wake()
+	}
 	if err := a.halt(); err != nil {
 		return err
 	}
+	var err error
 	if everything {
-		if err := errors.Join(a.removeDownloads(), a.store.clear()); err != nil {
-			return err
-		}
+		err = errors.Join(a.removeDownloads(), a.store.clear())
 	} else {
 		a.mu.Lock()
 		a.cfg.Model, a.cfg.Speed = "", 0
 		a.setup = Setup{Phase: "new"}
-		err := writeJSON(filepath.Join(a.dir, "config.json"), a.cfg)
+		err = writeJSON(filepath.Join(a.dir, "config.json"), a.cfg)
 		a.mu.Unlock()
-		if err != nil {
-			return err
-		}
 	}
+	if err != nil {
+		log.Print("starting over: ", err)
+	}
+	a.mu.Lock()
+	a.found = nil
+	a.round++
+	a.mu.Unlock()
 	a.scan()
-	a.look(context.Background())
-	return nil
+	go a.look(context.Background()) // the first screen shows that it is looking
+	return err
+}
+
+// used reports if someone's chats, notes or downloads are here.
+func (a *App) used() bool {
+	l := a.store.life()
+	chats, _ := filepath.Glob(filepath.Join(a.dir, "chats", "*.json"))
+	return len(chats)+len(l.Notes)+len(l.Todos)+len(l.Reminders)+len(l.Memory) > 0 || exists(filepath.Join(a.dir, "models", "blobs"))
 }
 
 // downloaded reports if this app already has a model in its own folder.
@@ -447,8 +469,13 @@ func (a *App) removeDownloads() error {
 	a.mu.Unlock()
 	a.engine.stop()
 	var err error
-	for _, d := range []string{"engine", "engine.new", "models", "downloads", "config.json", "shared-engine.json", "shared-engine.json.failed"} {
-		err = errors.Join(err, os.RemoveAll(filepath.Join(a.dir, d)))
+	for _, d := range []string{"engine", "engine.new", "models", "downloads", "config.json", "shared-engine.json", "shared-engine.json.failed", "engine-log.txt"} {
+		e := os.RemoveAll(filepath.Join(a.dir, d))
+		for i := 0; i < 10 && e != nil; i++ { // the engine may still be letting go of a file
+			time.Sleep(200 * time.Millisecond)
+			e = os.RemoveAll(filepath.Join(a.dir, d))
+		}
+		err = errors.Join(err, e)
 	}
 	a.mu.Lock()
 	a.cfg, a.setup = Config{}, Setup{Phase: "new"}

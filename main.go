@@ -181,7 +181,10 @@ func serve(dir string) {
 		log.Fatal(err)
 	}
 	go app.look(context.Background())
-	go app.start()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	app.wake = cancel
+	go app.start(ctx)
 	go app.watchIdle()
 	go app.watchReminders()
 	go func() {

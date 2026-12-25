@@ -475,6 +475,12 @@ func (e *Engine) url() string {
 func (e *Engine) stop() {
 	e.mu.Lock()
 	defer e.mu.Unlock()
+	var old engineRun // left running by a crash
+	if e.pid == 0 && e.base == "" && readJSON(e.runFile(), &old) == nil && old.Bin == e.binary() {
+		if base := fmt.Sprintf("http://127.0.0.1:%d", old.Port); e.healthy(base) {
+			e.pid, e.base = old.PID, base
+		}
+	}
 	e.stopLocked()
 }
 

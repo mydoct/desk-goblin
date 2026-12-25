@@ -100,7 +100,10 @@ func (s *Store) edit(f func(*Life)) error {
 
 // clear erases every chat, note, to-do, reminder and remembered fact.
 func (s *Store) clear() error {
-	files, _ := filepath.Glob(filepath.Join(s.dir, "chats", "*.json"))
+	files, _ := filepath.Glob(filepath.Join(s.dir, "chats", "*.json*"))
+	if d := filepath.Join(s.dir, "life.json.damaged"); exists(d) {
+		files = append(files, d)
+	}
 	var err error
 	for _, f := range files {
 		err = errors.Join(err, os.Remove(f))

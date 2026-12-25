@@ -76,7 +76,7 @@ function drawSetup() {
   $("#go").disabled = !f || (!!state.problem && s.phase === "new");
   drawOthers(active || s.phase === "starting");
   $("#go").textContent = s.phase === "error" ? "Continue" : "Set up my AI";
-  $("#pause").hidden = !active; $("#setupRestart").hidden = s.phase !== "error";
+  $("#pause").hidden = !active; $("#setupRestart").hidden = !(s.phase === "error" || s.phase === "starting" || (s.phase === "new" && state.used));
   $("#setupError").hidden = !s.error; $("#setupError").textContent = s.error || "";
   if (!active) return;
   const order = ["engine", "model", "test"], at = order.indexOf(s.phase);
@@ -89,13 +89,14 @@ function drawSetup() {
     s.phase === "test" ? "Asking it a first question. This can take a minute." : s.reused ? "Connecting the model you already have…" : s.total ? "Checking the download…" : "Connecting…");
 }
 
-let shown = "", timer;
+let shown = "", timer, round;
 async function refresh() {
   try { state = await api("state"); } catch {
     if (!gone) { gone = true; toast("Desk Goblin is closed. Open it again from its icon."); }
     timer = setTimeout(refresh, 5000); return;
   }
-  if (gone) return location.reload();
+  if (gone || (round !== undefined && round !== state.round)) return location.reload(); // started over, perhaps in another tab
+  round = state.round;
   const s = state.setup, inSetup = !(s.phase === "ready" || s.switch);
   $("#setup").hidden = !inSetup; $("#app").hidden = inSetup;
   if (inSetup) drawSetup();
@@ -208,9 +209,12 @@ function choose(question, detail, options) {
   return new Promise(done => {
     const d = $("#ask"); d.querySelector("h2").textContent = question;
     d.querySelector("pre").textContent = detail; d.querySelector("pre").hidden = !detail;
-    const end = v => { d.onclose = null; d.close(); done(v); };
+    // Answer only once the box has really closed. The browser reports that a moment
+    // late, and a second question asked before then would be cancelled by it.
+    let answer = options.at(-1)[1];
+    const end = v => { answer = v; d.close(); };
     d.querySelector(".row").replaceChildren(...options.map(([t, v, c]) => el("button", { type: "button", textContent: t, className: c || "", onclick: () => end(v) })));
-    d.onclose = () => done(options.at(-1)[1]);
+    d.onclose = () => done(answer);
     d.showModal();
     d.querySelector(".row").lastChild.focus(); // a stray Enter must not agree to anything
   });
@@ -322,7 +326,7 @@ $$("[data-add]").forEach(f => f.onsubmit = async e => {
 });
 
 async function drawSettings() {
-  specs($("#specs2")); $("#saveFolder").textContent = "Documents the AI makes for you are saved in " + state.saveFolder;
+  specs($("#specs2")); $("#saveFolder").textContent = "Documents the AI makes for you are saved in " + state.saveFolder; $("#version").textContent = "Version " + state.version;
   const list = await api("models"), changing = state.setup.switch;
   $("#harnesses").replaceChildren(...(state.found?.harnesses.length ? state.found.harnesses.map(h => el("div", { className: "model" }, el("div", {}, el("strong", { textContent: h.name }), el("p", { textContent: h.kind + (h.running ? ", running now" : "") })))) :
     [el("p", { className: "muted", textContent: state.found ? "None found." : "Looking…" })]));
@@ -342,10 +346,10 @@ $$(".rescan").forEach(b => b.onclick = guard(async () => {
   if ($("#app").hidden) drawSetup(); else await drawSettings();
 }));
 $$(".restart").forEach(b => b.onclick = guard(async () => {
-  const pickd = await choose("Start from the beginning?", "Keep my things: your chats, notes and downloaded models stay, and only the setup starts over.\n\nErase everything: also deletes this app's chats, notes, to-dos, reminders and downloaded models. Your other AI apps are not touched.",
-    [["Keep my things", "keep", "primary"], ["Erase everything", "erase", "danger"], ["Cancel", ""]]);
+  const pickd = await choose("Start from the beginning?", "Start brand new: see the app the way a new person does. Erases this app's chats, notes, to-dos, reminders and downloaded models.\n\nKeep my things: only the setup starts over.\n\nEither way, your other AI apps are not touched.",
+    [["Start brand new", "erase", "danger"], ["Keep my things", "keep"], ["Cancel", ""]]);
   if (!pickd) return;
-  if (pickd === "erase" && !await choose("Erase everything for good?", "This can't be undone.", [["Erase everything", true, "danger"], ["Cancel", false]])) return;
+  if (pickd === "erase" && !await choose("Erase it all and start brand new?", "This can't be undone. Your AI model may need to download again.", [["Erase and start", true, "danger"], ["Cancel", false]])) return;
   if (busy) busy.abort();
   toast("Starting over…");
   await api("restart", { everything: pickd === "erase" }); location.reload();

@@ -165,7 +165,7 @@ func (a *App) getState(w http.ResponseWriter, _ *http.Request) {
 	}
 	reply(w, map[string]any{
 		"version": version, "hardware": a.hw, "pick": a.pick, "found": a.found, "reuse": a.reuse, "downloaded": a.downloaded(a.pick), "problem": a.pickErr, "setup": a.setup,
-		"model": cur, "speed": a.cfg.Speed, "configured": a.cfg.Model != "", "saveFolder": outputDir(),
+		"model": cur, "speed": a.cfg.Speed, "configured": a.cfg.Model != "", "saveFolder": outputDir(), "round": a.round, "used": a.used(),
 	}, nil)
 }
 

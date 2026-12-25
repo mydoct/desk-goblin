@@ -364,13 +364,13 @@ func TestStartOver(t *testing.T) {
 		t.Fatal(err)
 	}
 	m, _ := findModel("qwen3.5:4b")
-	if a.cfg.Model != "" || a.setup.Phase != "new" || len(a.store.chats()) != 1 || len(a.store.life().Notes) != 1 || !a.downloaded(&m) {
+	if a.cfg.Model != "" || !a.used() || a.setup.Phase != "new" || len(a.store.chats()) != 1 || len(a.store.life().Notes) != 1 || !a.downloaded(&m) {
 		t.Errorf("starting over lost something: %+v %+v", a.cfg, a.store.life())
 	}
 	if err := a.startOver(true); err != nil {
 		t.Fatal(err)
 	}
-	if len(a.store.chats()) != 0 || len(a.store.life().Notes) != 0 || a.downloaded(&m) || a.setup.Phase != "new" {
+	if a.used() || a.round != 2 || len(a.store.chats()) != 0 || len(a.store.life().Notes) != 0 || a.downloaded(&m) || a.setup.Phase != "new" {
 		t.Error("erase everything left something behind")
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"runtime"
 	"sync"
 	"time"
+	"unsafe"
 
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
@@ -34,6 +35,14 @@ func goString(id objc.ID) string {
 		return ""
 	}
 	return objc.Send[string](id, sel("UTF8String"))
+}
+
+// answer calls a block that macOS handed over. The code to run is the third
+// word of a block, see https://clang.llvm.org/docs/Block-ABI-Apple.html
+func answer(b objc.Block, value uintptr) {
+	start := *(*unsafe.Pointer)(unsafe.Pointer(&b))
+	code := *(*uintptr)(unsafe.Add(start, 16))
+	purego.SyscallN(code, uintptr(b), value)
 }
 
 type window struct {
@@ -150,14 +159,14 @@ func (w *window) makeDelegate() error {
 				allow = 0
 				openLink(target)
 			}
-			decide.Invoke(allow)
+			answer(decide, uintptr(allow))
 		}},
 		{Cmd: sel("webView:createWebViewWithConfiguration:forNavigationAction:windowFeatures:"), Fn: func(_ objc.ID, _ objc.SEL, _, _, action, _ objc.ID) objc.ID {
 			openLink(goString(send(send(send(action, "request"), "URL"), "absoluteString")))
 			return 0
 		}},
 		{Cmd: sel("webView:runOpenPanelWithParameters:initiatedByFrame:completionHandler:"), Fn: func(_ objc.ID, _ objc.SEL, _, params, _ objc.ID, done objc.Block) {
-			done.Invoke(w.files(objc.Send[bool](params, sel("allowsMultipleSelection"))))
+			answer(done, uintptr(w.files(objc.Send[bool](params, sel("allowsMultipleSelection")))))
 		}},
 	})
 	if err == nil {

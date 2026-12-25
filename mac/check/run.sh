@@ -4,7 +4,7 @@ set -u
 cd "$(dirname "$0")/../.."
 OUT=${1:-/tmp/check}; mkdir -p "$OUT"
 APP="$OUT/Desk Goblin.app"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-go build -tags windowtest -ldflags "-X main.version=check" -o "$APP/Contents/MacOS/DeskGoblin" . || exit 1
+CGO_ENABLED=0 go build -tags windowtest -ldflags "-X main.version=check" -o "$APP/Contents/MacOS/DeskGoblin" . || exit 1
 cp mac/Info.plist "$APP/Contents/"; cp mac/icon.icns "$APP/Contents/Resources/"
 codesign -s - --force "$APP" || exit 1
 echo "a small test file" > "$OUT/note.txt"
@@ -22,6 +22,6 @@ done
 sleep 3
 kill -0 $PID 2>/dev/null && echo "PAGE window: still open" >> "$OUT/log.txt" && kill $PID
 pgrep -f -- "--serve" >/dev/null && echo "PAGE background: still running" >> "$OUT/log.txt"
-cat "$OUT/log.txt"; tail -30 "$OUT/home/log.txt"
+cat "$OUT/log.txt"; tail -30 "$OUT/home/log.txt"; tail -5 "$OUT/home/engine-log.txt"
 grep '^PAGE' "$OUT/log.txt" | grep -v shot | tail -9 | cut -c1-400 | sed 's/^PAGE /::notice::/'
 grep -q "RESULT: passed" "$OUT/log.txt" && ! grep -q "still open\|still running" "$OUT/log.txt"

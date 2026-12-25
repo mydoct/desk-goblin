@@ -1,20 +1,42 @@
-# Desk Goblin
+# Desk Goblin: the simple AI setup for your Mac
 
-A small helper that lives on your computer. One click sets up a private AI
-assistant that runs entirely on your own machine.
+**One click gives your Mac its own free, private AI.** No account, no subscription and no
+terminal. Desk Goblin checks your computer, picks an AI model that fits, sets it up and opens a chat.
 
-![Desk Goblin, ready to help](docs/screenshot.png)
+![Desk Goblin chat window with buttons for writing, summarizing, translating and more](docs/screenshot.png)
 
-## What it does
+## Quick facts
 
-![The one-click setup screen](docs/setup.png)
+| | |
+|---|---|
+| **What it is** | An app that sets up a local AI assistant in one click |
+| **Price** | Free and open source (MIT license) |
+| **Account needed** | None |
+| **Privacy** | Chats, files and the AI stay on your computer |
+| **Internet** | Needed for setup, web search, weather and currency rates. Chat works offline after setup |
+| **Needs** | macOS 14 or newer and at least 12 GB of free space |
+| **AI models** | Open models such as Qwen and Gemma, run by [Ollama](https://github.com/ollama/ollama) |
+| **Status** | New in December 2026. Early version, not yet tested on a real Mac |
 
-- Checks your hardware and picks an AI model that fits.
-- Looks for models you already have in Ollama, LM Studio, Jan, GPT4All, llama.cpp
-  and Hugging Face, and reuses a good one instead of downloading it again.
-- Otherwise downloads the model, tests it, and steps down to a smaller one if it is too slow.
-- Opens a chat that can read PDF, Word, Excel, PowerPoint and pictures, search the web,
-  check the weather, calculate, convert units and money, and keep notes, to-dos and reminders.
+Making a video or writing about it? Use the [video and press kit](docs/video-kit.md).
+
+## How the one-click AI setup works
+
+![The one-click setup screen showing the computer's hardware and the best matching AI model](docs/setup.png)
+
+1. **It checks your computer:** processor, memory, graphics and free space.
+2. **It looks for models you already have** in Ollama, LM Studio, Jan, GPT4All, llama.cpp
+   and Hugging Face, and reuses a good one instead of downloading it again.
+3. **Otherwise it downloads the best fit,** tests it, and steps down to a smaller one if it is too slow.
+
+## What you can do with it
+
+- Write emails, fix writing, translate, brainstorm, plan meals and trips, and get help with code.
+- Ask about PDF, Word, Excel and PowerPoint files, and pictures.
+- Search the web, check the weather, calculate, and convert units and money.
+- Keep notes, to-dos and reminders.
+
+## Privacy
 
 Chats, files and the AI stay on your computer. Web search, web pages, weather,
 currency rates and downloads use the internet, and the Ollama engine looks up its
@@ -23,12 +45,22 @@ asks before it sends any request from it.
 
 ## Install on a Mac
 
-You need macOS 14 or newer. Download **Desk-Goblin-for-Mac.zip** from Releases, unzip it
+You need macOS 14 or newer. Download **Desk-Goblin-for-Mac.zip** from [Releases](https://github.com/mydoct/desk-goblin/releases), unzip it
 and drag the app into Applications. The app is not registered with Apple, so the
 first time you open it, go to System Settings > Privacy & Security and click **Open Anyway**.
 
 **Status:** early. The full flow has been tested on Linux with a very small model, but not
 yet on a real Mac. The code also compiles for Windows.
+
+## Common questions
+
+**Is it really free?** Yes. The app is open source, and the AI runs on your own computer, so there is nothing to pay per message.
+
+**Do I need to know how to code?** No. You open the app and click one button.
+
+**How is it different from ChatGPT?** The AI runs on your computer instead of a company's servers. It works offline, but a model that fits on a home computer is usually less capable than the biggest online ones.
+
+**Which AI model will I get?** It depends mostly on your memory. Downloads range from about 1 GB to 37 GB, and you can choose a different one.
 
 ## For developers
 

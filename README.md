@@ -73,7 +73,7 @@ on Linux with a very small model. It needs wider testing, so please open an issu
 - `engine.go`, `ollama.go`: download, verify, run and talk to the [Ollama](https://github.com/ollama/ollama) engine.
 - `app.go`: setup steps, idle shutdown and reminders.
 - `agent.go`, `tools.go`: the chat loop, permissions and the tools the AI can use.
-- `web/`: the window.
+- `web/`: the page people see. `window_darwin.go` gives it its own window on a Mac; on Windows and Linux it opens in the browser.
 
 Set `LOCALAI_MODEL` to an Ollama tag to override the choice, or `LOCALAI_ENGINE` to use an
 existing `ollama` program. On a Mac, data is kept in `~/Library/Application Support/MyLocalAI`,

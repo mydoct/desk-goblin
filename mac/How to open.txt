@@ -5,7 +5,7 @@ DESK GOBLIN: OPENING IT THE FIRST TIME
    has not been registered with Apple. Click Done.
 3. Open System Settings, choose Privacy & Security, scroll down and click
    "Open Anyway". Confirm.
-4. The app opens in your web browser. Click "Set up my AI".
+4. The app opens in its own window. Click "Set up my AI".
 
 You only do this once. After that, double-click the app as usual.
 You need macOS 14 or newer.

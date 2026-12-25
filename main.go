@@ -1,8 +1,8 @@
 // Desk Goblin: one click to a private AI assistant that runs on this computer.
 //
-// Opening the app starts a small background process that serves the window in
-// the browser, manages the AI engine and shuts itself down when it is no
-// longer used. Opening the app again just brings the window back.
+// Opening the app starts a small background process that serves the page,
+// manages the AI engine and shuts itself down when it is no longer used. On a
+// Mac the page has its own window; elsewhere it opens in the browser.
 package main
 
 import (
@@ -10,6 +10,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -60,34 +61,70 @@ func main() {
 		serve(dir)
 		return
 	}
-	url := findRunning(dir)
-	if url != "" && replaceOld(dir) {
-		url = ""
-	}
-	if url == "" {
-		self, err := os.Executable()
-		if err != nil {
-			fatal(err.Error())
-		}
-		cmd := exec.Command(self, "--serve")
-		detach(cmd)
-		if err := cmd.Start(); err != nil {
-			fatal("Could not start: " + err.Error())
-		}
-		for i := 0; i < 100 && url == ""; i++ {
-			time.Sleep(100 * time.Millisecond)
-			url = findRunning(dir)
-		}
-		if url == "" {
-			fatal("The app did not start. Details are in " + filepath.Join(dir, "log.txt"))
-		}
+	url, err := launch(dir)
+	if err != nil {
+		fatal(err.Error())
 	}
 	if os.Getenv("LOCALAI_NO_BROWSER") != "" {
 		fmt.Println(url)
 		return
 	}
+	if hasWindow() {
+		err := showWindow(dir, url)
+		if err == nil {
+			return
+		}
+		log.Print("window: ", err) // the browser still works
+	}
 	if err := openTarget(url); err != nil {
 		fatal("Open this address in your browser: " + url)
+	}
+}
+
+// launch finds the background app, or starts it, and gives its address.
+func launch(dir string) (string, error) {
+	url := findRunning(dir)
+	if url != "" && !replaceOld(dir) {
+		return url, nil
+	}
+	self, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	cmd := exec.Command(self, "--serve")
+	detach(cmd)
+	if err := cmd.Start(); err != nil {
+		return "", fmt.Errorf("could not start: %w", err)
+	}
+	go cmd.Wait()
+	for i := 0; i < 100; i++ {
+		time.Sleep(100 * time.Millisecond)
+		if url = findRunning(dir); url != "" {
+			return url, nil
+		}
+	}
+	return "", errors.New("the app did not start. Details are in " + filepath.Join(dir, "log.txt"))
+}
+
+// request asks the background app something and gives the version it reports.
+func request(r running, method, path string) (string, error) {
+	req, _ := http.NewRequest(method, fmt.Sprintf("http://127.0.0.1:%d%s", r.Port, path), strings.NewReader("{}"))
+	req.Header.Set("Cookie", cookieName+"="+r.Token)
+	res, err := (&http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{DisableKeepAlives: true}}).Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer res.Body.Close()
+	var s struct{ Version string }
+	json.NewDecoder(res.Body).Decode(&s)
+	return s.Version, nil
+}
+
+// touch tells the background app that its window is still open.
+func touch(dir string) {
+	var r running
+	if readJSON(filepath.Join(dir, "running.json"), &r) == nil {
+		request(r, "GET", "/api/state")
 	}
 }
 
@@ -98,22 +135,10 @@ func replaceOld(dir string) bool {
 	if readJSON(filepath.Join(dir, "running.json"), &r) != nil {
 		return false
 	}
-	ask := func(method, path string) (string, error) {
-		req, _ := http.NewRequest(method, fmt.Sprintf("http://127.0.0.1:%d%s", r.Port, path), strings.NewReader("{}"))
-		req.Header.Set("Cookie", cookieName+"="+r.Token)
-		res, err := (&http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{}}).Do(req)
-		if err != nil {
-			return "", err
-		}
-		defer res.Body.Close()
-		var s struct{ Version string }
-		json.NewDecoder(res.Body).Decode(&s)
-		return s.Version, nil
-	}
-	if v, err := ask("GET", "/api/state"); err != nil || v == "" || v == version {
+	if v, err := request(r, "GET", "/api/state"); err != nil || v == "" || v == version {
 		return false
 	}
-	ask("POST", "/api/quit")
+	request(r, "POST", "/api/quit")
 	for i := 0; i < 100; i++ {
 		if unlock, err := lockFile(filepath.Join(dir, "lock")); err == nil {
 			unlock()

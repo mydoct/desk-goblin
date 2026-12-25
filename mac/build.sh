@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 rm -rf dist && mkdir -p "dist/Desk Goblin.app/Contents/MacOS" "dist/Desk Goblin.app/Contents/Resources"
 APP="dist/Desk Goblin.app"
 for arch in arm64 amd64; do
-  CGO_ENABLED=0 GOOS=darwin GOARCH=$arch go build -trimpath -ldflags "-s -w -X main.version=1.4.1" -o "dist/$arch" .
+  CGO_ENABLED=0 GOOS=darwin GOARCH=$arch go build -trimpath -ldflags "-s -w -X main.version=1.5.0" -o "dist/$arch" .
 done
 rcodesign macho-universal-create -o "$APP/Contents/MacOS/DeskGoblin" dist/arm64 dist/amd64
 chmod 755 "$APP/Contents/MacOS/DeskGoblin"

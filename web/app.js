@@ -18,6 +18,17 @@ const starters = [
   ["Help with code", "Paste code or describe what you need", "Help with this code. Explain briefly and give complete, working code: "],
 ];
 
+// tell passes a word to the Mac app's own window, when there is one.
+const tell = word => window.webkit?.messageHandlers?.goblin?.postMessage(word);
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); } catch {
+    const t = el("textarea", { value: text }); document.body.append(t); t.select();
+    const ok = document.execCommand("copy"); t.remove();
+    if (!ok) throw new Error("Copying did not work. Select the text and press Command C");
+  }
+  toast("Copied");
+}
+
 async function api(path, body, method) {
   const r = await fetch("/api/" + path, body === undefined && !method ? {} : { method: method || "POST", body: body instanceof Blob ? body : JSON.stringify(body ?? {}) });
   const j = await r.json();
@@ -182,7 +193,7 @@ function addReply() {
       clearTimeout(due); draw(); wait.hidden = true;
       $$(".acts .again").forEach(b => b.remove());
       acts.replaceChildren(
-        el("button", { type: "button", textContent: "Copy", hidden: !src, onclick: guard(async () => { await navigator.clipboard.writeText(src.trim()); toast("Copied"); }) }),
+        el("button", { type: "button", textContent: "Copy", hidden: !src, onclick: guard(() => copy(src.trim())) }),
         el("button", { type: "button", textContent: "Read aloud", hidden: !src || !window.speechSynthesis, onclick: () => speak(body.innerText) }),
         el("button", { type: "button", className: "again", textContent: "Try again", onclick: () => { if (!busy) { root.remove(); ask({ id: chatID, retry: true }); } } }));
       acts.hidden = false;
@@ -195,14 +206,14 @@ function speak(t) {
   if (s.speaking) return s.cancel();
   // Only voices on this computer, so the text is never sent away.
   const v = s.getVoices().filter(v => v.localService);
-  if (!v.length) return toast("This computer has no built-in voice for the browser");
+  if (!v.length) return toast("This computer has no built-in voice to read with");
   const u = new SpeechSynthesisUtterance(t);
   u.voice = v.find(x => x.lang === navigator.language) || v.find(x => x.lang.startsWith(navigator.language.slice(0, 2))) || v[0];
   s.speak(u);
 }
 
 document.addEventListener("click", guard(async e => {
-  if (e.target.classList?.contains("copycode")) { await navigator.clipboard.writeText(e.target.nextSibling.textContent); toast("Copied"); }
+  if (e.target.classList?.contains("copycode")) await copy(e.target.nextSibling.textContent);
 }));
 
 function choose(question, detail, options) {
@@ -354,7 +365,7 @@ $$(".restart").forEach(b => b.onclick = guard(async () => {
   toast("Starting over…");
   await api("restart", { everything: pickd === "erase" }); location.reload();
 }));
-$("#quit").onclick = guard(async () => { await api("quit", {}); gone = true; document.body.replaceChildren(el("p", { className: "setup", textContent: "Desk Goblin is closed. You can close this tab." })); });
+$("#quit").onclick = guard(async () => { await api("quit", {}); gone = true; document.body.replaceChildren(el("p", { className: "setup", textContent: "Desk Goblin is closed. You can close this tab." })); tell("quit"); });
 $("#remove").onclick = guard(async () => {
   if (!await choose("Delete the AI engine and all models?", "Your chats, notes and to-dos stay. You can set up again at any time.", [["Delete", true, "danger"], ["Keep", false]])) return;
   await api("remove", {}); location.reload();

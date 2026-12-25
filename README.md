@@ -16,7 +16,7 @@ terminal. Desk Goblin checks your computer, picks an AI model that fits, sets it
 | **Internet** | Needed for setup, web search, weather and currency rates. Chat works offline after setup |
 | **Needs** | macOS 14 or newer and at least 12 GB of free space |
 | **AI models** | Open models such as Qwen and Gemma, run by [Ollama](https://github.com/ollama/ollama) |
-| **Status** | New in December 2026. Early version, not yet tested on a real Mac |
+| **Status** | New in December 2026. Early version that works on the first Mac it was tried on |
 
 Making a video or writing about it? Use the [video and press kit](docs/video-kit.md).
 
@@ -49,8 +49,9 @@ You need macOS 14 or newer. Download **Desk-Goblin-for-Mac.zip** from [Releases]
 and drag the app into Applications. The app is not registered with Apple, so the
 first time you open it, go to System Settings > Privacy & Security and click **Open Anyway**.
 
-**Status:** early. The full flow has been tested on Linux with a very small model, but not
-yet on a real Mac. The code also compiles for Windows.
+**Status:** early. It works on the first Mac it was tried on, and the full flow has been tested
+on Linux with a very small model. It hasn't been tried on many computers yet, so please open an
+issue if something breaks. The code also compiles for Windows.
 
 ## Common questions
 

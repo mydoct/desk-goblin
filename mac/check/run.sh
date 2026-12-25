@@ -9,6 +9,7 @@ cp mac/Info.plist "$APP/Contents/"; cp mac/icon.icns "$APP/Contents/Resources/"
 codesign -s - --force "$APP" || exit 1
 echo "a small test file" > "$OUT/note.txt"
 export LOCALAI_HOME="$OUT/home" LOCALAI_DOCS="$OUT/docs" CHECK_SCRIPT="$PWD/mac/check/page.js" CHECK_FILE="$OUT/note.txt"
+[ -z "${CHECK_MODEL:-}" ] || export LOCALAI_MODEL="$CHECK_MODEL"
 "$APP/Contents/MacOS/DeskGoblin" > "$OUT/log.txt" 2>&1 &
 PID=$!
 for i in $(seq 1 1500); do
@@ -19,9 +20,11 @@ for i in $(seq 1 1500); do
   grep -q "RESULT: failed" "$OUT/log.txt" && { screencapture -x "$OUT/failed.png"; break; }
   sleep 1
 done
+echo "PAGE clipboard: $(pbpaste | head -c 80)" >> "$OUT/log.txt"
+pgrep -x Safari >/dev/null && echo "PAGE link: opened in the browser" >> "$OUT/log.txt"
 sleep 3
 kill -0 $PID 2>/dev/null && echo "PAGE window: still open" >> "$OUT/log.txt" && kill $PID
 pgrep -f -- "--serve" >/dev/null && echo "PAGE background: still running" >> "$OUT/log.txt"
 cat "$OUT/log.txt"; tail -30 "$OUT/home/log.txt"; tail -5 "$OUT/home/engine-log.txt"
-grep '^PAGE' "$OUT/log.txt" | grep -v shot | tail -9 | cut -c1-400 | sed 's/^PAGE /::notice::/'
+grep '^PAGE' "$OUT/log.txt" | grep -v "shot\|click" | tail -9 | cut -c1-400 | sed 's/^PAGE /::notice::/'
 grep -q "RESULT: passed" "$OUT/log.txt" && ! grep -q "still open\|still running" "$OUT/log.txt"

@@ -36,9 +36,26 @@ func testWindow(w *window) {
 	print := w.message
 	w.message = func(m string) {
 		print(m)
+		var x, y float64
+		if n, _ := fmt.Sscanf(m, "click: %f %f", &x, &y); n == 2 {
+			click(w, x, y)
+		}
 		if strings.HasPrefix(m, "again") { // the page is about to load afresh
 			go run()
 		}
 	}
 	go run()
+}
+
+// click presses the mouse in the window, because pages treat a real press
+// differently from one made by a script.
+func click(w *window, x, y float64) {
+	win := send(w.view, "window")
+	at := point{x, objc.Send[rect](w.view, sel("bounds")).Size.H - y}
+	number := objc.Send[int](win, sel("windowNumber"))
+	for _, kind := range []uint{1, 2} { // down, up
+		e := send(class("NSEvent"), "mouseEventWithType:location:modifierFlags:timestamp:windowNumber:context:eventNumber:clickCount:pressure:",
+			kind, at, uint(0), float64(0), number, objc.ID(0), 0, 1, float32(1))
+		send(send(class("NSApplication"), "sharedApplication"), "postEvent:atStart:", e, false)
+	}
 }

@@ -6,6 +6,7 @@
   const until = async (f, s, what) => { for (let i = 0; i < s * 2; i++) { if (f()) return; await wait(500); } throw new Error("waited too long for " + what); };
   const shown = q => { const e = document.querySelector(q); return !!e && e.offsetParent !== null; };
   const press = t => { const b = [...document.querySelectorAll("#ask button")].find(b => b.textContent === t); if (!b) throw new Error("no button " + t); b.click(); };
+  const mouse = async e => { e.scrollIntoView({ block: "center" }); await wait(300); const r = e.getBoundingClientRect(); say("click", (r.x + r.width / 2) + " " + (r.y + r.height / 2)); await wait(1200); };
   try {
     await until(() => shown("#go") && !document.querySelector("#go").disabled, 60, "the first screen");
     say("first screen", document.querySelector("#setup").innerText.replace(/\s+/g, " "));
@@ -25,11 +26,12 @@
     document.querySelector("#input").value = "Say hello in five words."; document.querySelector("#send").click();
     await until(() => shown(".acts"), 240, "an answer");
     say("answer", document.querySelector("#messages").innerText.replace(/\s+/g, " ").slice(0, 300)); say("shot", "chat"); await wait(3000);
-    say("secure page", isSecureContext); [...document.querySelectorAll(".acts button")].find(b => b.textContent === "Copy").click(); await wait(800);
+    say("secure page", isSecureContext); await mouse([...document.querySelectorAll(".acts button")].find(b => b.textContent === "Copy"));
     say("copy", document.querySelector("#toast").textContent);
-    document.querySelector("#attach").click(); await until(() => shown("#attached .chip"), 20, "the added file");
+    if (document.querySelector("#toast").textContent !== "Copied") throw new Error("copy did not work");
+    await mouse(document.querySelector("#attach")); await until(() => shown("#attached .chip"), 20, "the added file");
     say("file", document.querySelector("#attached").innerText.trim());
-    const a = Object.assign(document.createElement("a"), { href: "https://example.com/", target: "_blank", textContent: "x" }); document.body.append(a); a.click(); await wait(2000);
+    const a = Object.assign(document.createElement("a"), { href: "https://example.com/", target: "_blank", textContent: "x" }); a.style = "position:fixed;left:300px;top:10px;z-index:99"; document.body.append(a); await mouse(a); a.remove(); await wait(1500);
     say("still here after a link", location.host);
     await fetch("/api/life", { method: "POST", body: JSON.stringify({ kind: "note", action: "add", text: "test" }) });
     document.querySelector("nav [data-view=settings]").click(); await wait(1500);

@@ -24,7 +24,7 @@ echo "PAGE clipboard: $(pbpaste | head -c 80)" >> "$OUT/log.txt"
 pgrep -x Safari >/dev/null && echo "PAGE link: opened in the browser" >> "$OUT/log.txt"
 sleep 12 # the AI engine takes a few seconds to close
 kill -0 $PID 2>/dev/null && echo "PAGE window: still open" >> "$OUT/log.txt" && kill $PID
-pgrep -f -- "--serve" >/dev/null && echo "PAGE background: still running" >> "$OUT/log.txt"
+pgrep -f "DeskGoblin --serve" >/dev/null && echo "PAGE background: still running" >> "$OUT/log.txt"
 cat "$OUT/log.txt"; tail -30 "$OUT/home/log.txt"; tail -5 "$OUT/home/engine-log.txt"
 for s in "$OUT"/*.png; do # small copies of the pictures, readable from the log
   sips -Z 900 -s format jpeg -s formatOptions 45 "$s" --out "${s%.png}.jpg" >/dev/null 2>&1 && echo "PICTURE $(basename "$s") $(base64 -i "${s%.png}.jpg" | tr -d '\n')"
